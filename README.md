@@ -18,8 +18,9 @@
 
 ```
 requirement.json → BIM-IR → ir_validate → IFC(STEP) → DXF
-  → IFC→IR' 逐元素体积对账(≤1e-6) → DXF 足迹对账
-  → 打印计划[ESTIMATE·公式干跑] → 报价[ESTIMATE·公式]
+  → IFC→IR' 逐元素体积对账(≤1e-6) → DXF 足迹闭环
+  → 打印计划[引擎探测: OrcaSlicer 2.5.4 detected / 公式 ESTIMATE]
+  → 报价[QuoteOrderAdapter·SandboxVendor 确定性夹具]
   → conformance 门禁(真实 MoonrakerAdapter) → delivery-capsule(sha256 链)
 ```
 
@@ -48,7 +49,7 @@ AAIF/Linux 基金会新版规范的三个机制与本仓契约**语义同构**�
 | "隐藏工具≠权限控制，每次 tools/call 重新鉴权" | 桥层每次调用独立过门禁，不做列表级信任 |
 | 两段式发现 + `ttlMs`/确定性排序 | `search_tools`/catalog-invoke（实测省 ~98% token 的路线） |
 
-**已知缺口（如实挂账）**：`garden-freecad-adapter/tools/server_stdio.py` 目前仍是 2025-11 式握手（`initialize`+`tools/list`）；新版已删握手改 `server/discover`+每请求 `_meta` 自描述。对齐改造 = 下一批次，改造后本中间层的审批语义即说标准协议。
+**缺口已闭合（2026-12-22 v0.2.0）**：`garden-freecad-adapter/tools/server_stdio.py` 已对齐 2026-07-28——`server/discover`、每请求 `_meta` 自描述（缺 caps → -32021）、MRTR `input_required`+HMAC `requestState`（篡改/过期 → -32020）、Tasks 映射、确定性排序+ttlMs+private 作用域、旧时代 `initialize` 兼容保留。自检 14/14。
 
 ## 时间窗（已核验的外部事实）
 

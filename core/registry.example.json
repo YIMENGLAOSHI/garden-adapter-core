@@ -29,6 +29,24 @@
    "supports_cancel": true,
    "safety": {"require_dry_run_pass": true, "require_approval_token": true},
    "impl": "garden-freecad-adapter/tools/bridge.py:FreecadBridge",
-   "gen": "freecad-mcp@2026-12", "status": "mock 后端全绿; 真机 xmlrpc P1"}
+   "gen": "freecad-mcp@2026-12 (MCP 2026-07-28: discover/MRTR/HMAC requestState)",
+   "status": "mock 后端全绿; 真机 xmlrpc P1"},
+  {"adapter_id": "orcaslicer-headless", "formats": ["3mf", "gcode"], "transports": ["cli"],
+   "supports_cancel": true,
+   "safety": {"require_dry_run_pass": true, "require_approval_token": false},
+   "impl": "garden-openbim-adapter/tools/slicer_adapter.py",
+   "gen": "orcaslicer/2.5.x-cli",
+   "status": "detected(2.5.4), headless 需 GUI 配置一次打印机预设; 缺则 NOT_VERIFIED"},
+  {"adapter_id": "sandbox-local", "formats": ["quote"], "transports": ["local"],
+   "supports_cancel": false,
+   "safety": {"require_dry_run_pass": false, "require_approval_token": false},
+   "impl": "garden-openbim-adapter/tools/quote_adapter.py:SandboxVendor",
+   "gen": "quote/v0", "status": "确定性沙箱报价夹具（跑通门禁与回执链，非厂商实价）"},
+  {"adapter_id": "jlcpcb", "formats": ["quote", "order"], "transports": ["rest"],
+   "supports_cancel": true,
+   "safety": {"require_dry_run_pass": false, "require_approval_token": true},
+   "impl": "garden-openbim-adapter/tools/quote_adapter.py:JlcpcbAdapter",
+   "gen": "jlcpcb/api-unsigned-skeleton",
+   "status": "骨架: 凭据门(env)后停在一手签名实现; 无凭据一律 NOT_VERIFIED 不编造"}
  ]
 }

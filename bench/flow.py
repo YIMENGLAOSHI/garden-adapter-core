@@ -152,7 +152,16 @@ def run(req_path: str, openbim: str, outdir: str) -> dict:
     step("DXF足迹对账", "OK" if a0 == a1 else "FAIL", "machine_checked",
          errors=None if a0 == a1 else "%s vs %s" % (a0, a1))
 
-    # 6) 打印计划（公式干跑，非 Orca）——ESTIMATE
+    # 6) 打印计划：先探真引擎（OrcaSlicer），不可用/未产出 → 公式干跑 [ESTIMATE]
+    plan = {"schema": "print-plan-estimate/v0"}
+    try:
+        import slicer_adapter
+        eng = slicer_adapter.detect()
+        probe = {"binary": bool(eng),
+                 "note": "引擎已装但全新 profile 未配置，headless 需 GUI 预设一次"
+                         if eng else "OrcaSlicer 未安装"}
+    except Exception as e:
+        probe = {"binary": False, "note": "probe failed: %s" % str(e)[:40]}
     dens = {"petg": 1.27, "pla": 1.24, "abs": 1.04}
     mat = str(req.get("print", {}).get("material", "petg")).lower()
     vol_m3 = sum(v for v in v0.values() if v) or 0.0
@@ -162,19 +171,30 @@ def run(req_path: str, openbim: str, outdir: str) -> dict:
     hours = round(max(1.0, vol_m3 * 1e9 / 4.4e6), 2)       # ~4.4 cm3/h 喷嘴干跑模型
     plan = {"schema": "print-plan-estimate/v0", "material": mat,
             "material_g": material_g, "machine_h": hours,
+            "slicer_probe": probe,
             "note": "ESTIMATE: 公式干跑，非 OrcaSlicer 真切片；真切片属 P1 设备链"}
     planp = os.path.join(outdir, "print_plan.json")
     json.dump(plan, open(planp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     step("打印计划[干跑]", "ESTIMATE", "generated", sha256=_sha_file(planp))
 
-    # 7) 报价（公式，非云工厂 API）——ESTIMATE
+    # 7) 报价：走 QuoteOrderAdapter 接口（沙箱厂商；真云工厂=凭据门后 P1）
     q = req.get("quote", {})
-    cost = round(material_g * float(q.get("g_rate", 0.06))
-                 + hours * float(q.get("h_rate", 2.5))
-                 + float(q.get("setup", 8.0)), 2)
-    quote = {"schema": "quote-estimate/v0", "currency": "USD", "unit_qty": int(q.get("qty", 1)),
-             "unit_cost": cost,
-             "note": "ESTIMATE: 本地公式，未接 JLCPCB/Xometry API；接真报价须走 QuoteOrderAdapter 门禁"}
+    try:
+        import quote_adapter
+        vend = quote_adapter.SandboxVendor(float(q.get("g_rate", 0.06)),
+                                           float(q.get("h_rate", 2.5)),
+                                           float(q.get("setup", 8.0)))
+        quote = vend.quote(_sha_file(planp), process=str(q.get("process", "fdm")),
+                           qty=int(q.get("qty", 1)),
+                           volume_cm3=round(vol_m3 * 1e6, 1), hours=hours)
+        quote["note"] = "SANDBOX 公式价（QuoteOrderAdapter 接口），未接 JLCPCB/Xometry"
+    except Exception as e:
+        cost = round(material_g * float(q.get("g_rate", 0.06))
+                     + hours * float(q.get("h_rate", 2.5))
+                     + float(q.get("setup", 8.0)), 2)
+        quote = {"schema": "quote-estimate/v0", "currency": "USD",
+                 "unit_qty": int(q.get("qty", 1)), "unit_cost": cost,
+                 "note": "ESTIMATE fallback: 本地公式 (%s)" % str(e)[:40]}
     qp = os.path.join(outdir, "quote.json")
     json.dump(quote, open(qp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     step("报价[公式]", "ESTIMATE", "generated", sha256=_sha_file(qp))

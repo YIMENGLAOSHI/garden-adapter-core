@@ -3,5 +3,9 @@
  "material": "petg",
  "material_g": 888.4,
  "machine_h": 311.73,
+ "slicer_probe": {
+  "binary": true,
+  "note": "引擎已装但全新 profile 未配置，headless 需 GUI 预设一次"
+ },
  "note": "ESTIMATE: 公式干跑，非 OrcaSlicer 真切片；真切片属 P1 设备链"
 }

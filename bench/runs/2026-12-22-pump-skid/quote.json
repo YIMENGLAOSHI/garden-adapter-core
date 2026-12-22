@@ -1,7 +1,14 @@
 {
- "schema": "quote-estimate/v0",
- "currency": "USD",
- "unit_qty": 2,
- "unit_cost": 840.63,
- "note": "ESTIMATE: 本地公式，未接 JLCPCB/Xometry API；接真报价须走 QuoteOrderAdapter 门禁"
+ "schema": "quote/v0",
+ "vendor": "sandbox-local",
+ "sandbox": true,
+ "quote_id": "sbx-47b63918de",
+ "artifact_sha256": "3073ff60fba2f66230eb5347bf3e96b32405540072808e9564986c11cdefb714",
+ "process": "fdm",
+ "qty": 2,
+ "unit_cost_usd": 83083.32,
+ "total_usd": 166166.64,
+ "valid_for": "24h",
+ "note": "SANDBOX 公式价（QuoteOrderAdapter 接口），未接 JLCPCB/Xometry",
+ "r4_disclaimer": "flag is a triage request, not a verdict of misconduct"
 }
