@@ -1,0 +1,67 @@
+{
+ "schema": "delivery-capsule/v0",
+ "project": "benchmark-pump-skid",
+ "created": "2026-12-22T19:23:52",
+ "steps": [
+  {
+   "step": "requirement→IR",
+   "verdict": "OK",
+   "evidence": "machine_checked",
+   "sha256": "7c6a8cc3c8f25f98615453ca5e835fb53c0ee4fe67765ed030036c999c014a17"
+  },
+  {
+   "step": "IR→IFC",
+   "verdict": "OK",
+   "evidence": "machine_checked",
+   "sha256": "2639607a1ede85d68113517901ecbd6c09e7fe259b917d38f5c9c9353adc4dad",
+   "bytes": 5690
+  },
+  {
+   "step": "IR→DXF",
+   "verdict": "OK",
+   "evidence": "machine_checked",
+   "sha256": "f3f41a0b7540bd9886c2a86f86813ed9330d1f598d650d5b0536803ea18232d1"
+  },
+  {
+   "step": "IFC→IR'对账",
+   "verdict": "OK",
+   "evidence": "machine_checked",
+   "sha256": "8d0172829feb8adb16429c88b87278ded5fe3b7b93c56d25969a7a03c38ab962"
+  },
+  {
+   "step": "DXF足迹对账",
+   "verdict": "OK",
+   "evidence": "machine_checked"
+  },
+  {
+   "step": "打印计划[干跑]",
+   "verdict": "ESTIMATE",
+   "evidence": "generated",
+   "sha256": "f0ca8ba5627b04e7b62dca7465dc94679b9b6e88d8f54bf16d872744446b5432"
+  },
+  {
+   "step": "报价[公式]",
+   "verdict": "ESTIMATE",
+   "evidence": "generated",
+   "sha256": "62bf37da8f9cc3af4b784ee3351bfc2d052d9a054b7617e238d8901fb8a2b426"
+  },
+  {
+   "step": "适配器一致性",
+   "verdict": "PASS",
+   "evidence": "machine_checked",
+   "sha256": "48282825c3140648ee1ab823c866a97c231e4cd1074954648698d6c5448268f4"
+  }
+ ],
+ "artifacts": {
+  "conformance.json": "48282825c3140648ee1ab823c866a97c231e4cd1074954648698d6c5448268f4",
+  "model.ifc": "2639607a1ede85d68113517901ecbd6c09e7fe259b917d38f5c9c9353adc4dad",
+  "model.ir.json": "7c6a8cc3c8f25f98615453ca5e835fb53c0ee4fe67765ed030036c999c014a17",
+  "plan.dxf": "f3f41a0b7540bd9886c2a86f86813ed9330d1f598d650d5b0536803ea18232d1",
+  "print_plan.json": "f0ca8ba5627b04e7b62dca7465dc94679b9b6e88d8f54bf16d872744446b5432",
+  "quote.json": "62bf37da8f9cc3af4b784ee3351bfc2d052d9a054b7617e238d8901fb8a2b426",
+  "roundtrip.json": "8d0172829feb8adb16429c88b87278ded5fe3b7b93c56d25969a7a03c38ab962"
+ },
+ "verdict": "PASS",
+ "evidence_note": "全链最高 machine_checked；无 externally_validated（无外部锚点）；ESTIMATE 步骤为公式干跑，不冒称真切片/真报价",
+ "r4_disclaimer": "flag is a triage request, not a verdict of misconduct"
+}

@@ -1,0 +1,7 @@
+{
+ "schema": "quote-estimate/v0",
+ "currency": "USD",
+ "unit_qty": 2,
+ "unit_cost": 840.63,
+ "note": "ESTIMATE: 本地公式，未接 JLCPCB/Xometry API；接真报价须走 QuoteOrderAdapter 门禁"
+}

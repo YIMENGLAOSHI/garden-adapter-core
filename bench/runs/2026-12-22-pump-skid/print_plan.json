@@ -1,0 +1,7 @@
+{
+ "schema": "print-plan-estimate/v0",
+ "material": "petg",
+ "material_g": 888.4,
+ "machine_h": 311.73,
+ "note": "ESTIMATE: 公式干跑，非 OrcaSlicer 真切片；真切片属 P1 设备链"
+}

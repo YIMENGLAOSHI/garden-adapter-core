@@ -1,0 +1,35 @@
+{
+ "schema": "adapter-conformance/v0",
+ "adapter": "moonraker",
+ "checks": [
+  {
+   "check": "capabilities-shape",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "dry-run-receipt-shape",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "real-run-requires-confirm",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "real-run-requires-token",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "abort-semantics",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "passed": 5,
+ "total": 5,
+ "verdict": "PASS",
+ "r4_disclaimer": "flag is a triage request, not a verdict of misconduct"
+}

@@ -1,0 +1,30 @@
+{
+ "name": "benchmark-pump-skid",
+ "units": "m",
+ "storeys": [
+  {"id": "L1", "elevation": 0.0, "name": "Skid"},
+  {"id": "L2", "elevation": 0.2, "name": "Deck"}
+ ],
+ "elements": [
+  {"id": "BASE", "ifc_class": "IfcSlab", "storey": "L1",
+   "geom": {"kind": "box", "dims": {"x": 2.4, "y": 1.2, "z": 0.2}},
+   "placement": [0, 0, 0],
+   "psets": {"PumpSkid": {"material": "Q235B", "load_kg": 850}}},
+  {"id": "WALL-A", "ifc_class": "IfcWall", "storey": "L1",
+   "geom": {"kind": "box", "dims": {"x": 2.4, "y": 0.12, "z": 2.2}},
+   "placement": [0, 0, 0.2]},
+  {"id": "COL-1", "ifc_class": "IfcColumn", "storey": "L1",
+   "geom": {"kind": "extrusion",
+            "profile": [[0, 0], [0.2, 0], [0.2, 0.2], [0, 0.2]], "height": 2.4},
+   "placement": [2.2, 1.0, 0]},
+  {"id": "DECK", "ifc_class": "IfcSlab", "storey": "L2",
+   "geom": {"kind": "extrusion",
+            "profile": [[0, 0], [1.2, 0], [1.2, 0.6], [0, 0.6]], "height": 0.05},
+   "placement": [0.4, 0.3, 0.2]},
+  {"id": "PUMP-SADDLE", "ifc_class": "IfcBuildingElementProxy", "storey": "L2",
+   "geom": {"kind": "box", "dims": {"x": 0.5, "y": 0.4, "z": 0.15}},
+   "placement": [0.6, 0.4, 0.25]}
+ ],
+ "print": {"material": "petg", "infill": 0.3},
+ "quote": {"qty": 2, "g_rate": 0.06, "h_rate": 2.5, "setup": 8.0}
+}
