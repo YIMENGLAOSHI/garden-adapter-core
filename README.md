@@ -1,5 +1,9 @@
 # garden-adapter-core
 
+> [!NOTE]
+> **📌 仓库状态** · 🟢 活跃 · `Python` · 最近推送 2026-12-24 · 提交历史见 [commits](https://github.com/YIMENGLAOSHI/garden-adapter-core/commits/main) · **工程枢纽与生态**
+> 🏠 [账户主页](https://github.com/YIMENGLAOSHI) ｜ 🗂 [全目录 garden-index](https://github.com/YIMENGLAOSHI/garden-index) ｜ 📜 [运营登记 garden-registry](https://github.com/YIMENGLAOSHI/garden-registry)
+
 **"AI 意图 ↔ 物理世界"的可验证中间层——单一契约来源 + 能力注册表 + 一致性检查器 + 端到端标杆流程。**
 
 卡位一句话：不和软件卷建模、不和模型卷生成，只垄断**连接、校验、可信交付**。
