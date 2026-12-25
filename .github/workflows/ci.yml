@@ -1,0 +1,64 @@
+name: ci
+
+# 本仓此前只有 dependabot/docker/pages 类工作流，没有主 CI。
+# 这套 ci 的三条判据刻意只覆盖"能确定性判定"的部分：
+#   1. 语法：对全部被跟踪的 .py 跑 compileall（有 .py 才跑）
+#   2. 结构：README 必须在
+#   3. 测试：有测试目录才跑；仓里声明了依赖（requirements.txt / pyproject.toml）
+#      就把测试当门禁，没声明依赖则只作提示——避免把"缺依赖"误判成"代码坏"。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sanity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 语法检查（compileall）
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(git ls-files '*.py')
+          if [ ${#files[@]} -eq 0 ]; then echo "本仓无 Python 文件，跳过"; exit 0; fi
+          echo "检查 ${#files[@]} 个文件"
+          python -m compileall -q "${files[@]}"
+
+      - name: README 存在性
+        run: |
+          set -euo pipefail
+          if ! git ls-files | grep -qiE '(^|/)readme(\.|$)'; then
+            echo "缺少 README"; exit 1
+          fi
+          echo "README: $(git ls-files | grep -iE '(^|/)readme(\.|$)' | head -1)"
+
+      - name: 单元测试
+        run: |
+          set -euo pipefail
+          if ! git ls-files | grep -qE '(^|/)tests?/|(^|/)test_[^/]*\.py$'; then
+            echo "本仓无测试，跳过"; exit 0
+          fi
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet pytest
+          if [ -f requirements.txt ] || [ -f pyproject.toml ]; then
+            echo "已声明依赖：测试作为门禁"
+            if [ -f requirements.txt ]; then python -m pip install --quiet -r requirements.txt; fi
+            if [ -f pyproject.toml ]; then python -m pip install --quiet -e . || python -m pip install --quiet pytest; fi
+            python -m pytest -q
+          else
+            echo "未声明依赖：测试结果仅作提示"
+            python -m pytest -q || echo "::warning::测试未通过，但本仓未声明依赖，按提示处理"
+          fi
