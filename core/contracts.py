@@ -115,9 +115,19 @@ class MCPToolSpec:
     mutating: bool                # 写操作绑定 confirm=True 与审批票据
 
 
+# server_id 的取值此前只活在注释里，没有任何可校验入口：写错一个字符串
+# 不会有任何东西报错，"契约单一来源"就落空了。提升为常量元组并配 is_known_server()。
+MCP_SERVER_IDS = ("freecad", "build123d", "revit-2027", "onshape", "asset-mill")
+
+
+def is_known_server(server_id) -> bool:
+    """已知 MCP server 判定。未知一律 False，不做大小写/前缀的宽容猜测。"""
+    return server_id in MCP_SERVER_IDS
+
+
 @runtime_checkable
 class MCPToolAdapter(Protocol):
-    server_id: str                # "freecad" | "build123d" | "revit-2027" | "onshape"
+    server_id: str                # 取值见 MCP_SERVER_IDS
     def search_tools(self, query: str, *, limit: int = 8) -> list[MCPToolSpec]: ...
     def call_tool(self, name: str, args: dict, *, session_handle: str | None = None,
                   confirm: bool = False, approval_token: str | None = None) -> dict: ...
