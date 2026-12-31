@@ -45,6 +45,15 @@ jobs:
           fi
           echo "README: $(git ls-files | grep -iE '(^|/)readme(\.|$)' | head -1)"
 
+      - name: GSIS 回执契约自检（gating）
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -qE '(^|/)core/gsis\.py$'; then
+            python core/gsis.py
+          else
+            echo "本仓无 core/gsis.py，跳过"
+          fi
+
       - name: 单元测试
         run: |
           set -euo pipefail

@@ -71,3 +71,16 @@ AAIF/Linux 基金会新版规范的三个机制与本仓契约**语义同构**�
 ---
 
 *上游依赖：`garden-openbim-adapter`（IR 核+输入输出层+设备 dry-run 适配器）、`garden-freecad-adapter`（吸收 freecad-mcp）、`evidence-schema`（五级量表源）。本仓是它们的契约收敛点。*
+
+## GSIS-0：实验回执契约（core/gsis.py）
+
+跨仓统一的实验回执最小契约与校验器：身份（domain/code_commit 40 位 SHA）、
+上下文（data_origin 与 fixture_only）、转换（deterministic 必须给 tolerance）、
+证据（level 不得越过自产上限 `machine_checked`）、状态（NUMERICALLY_SUPPORTED
+不得没有 artifacts/tests —— 即「绿着跳过」形态）。
+
+- 校验器：`python core/gsis.py`（内置 8 例自检，含负例；CI 中作为 gating 步骤运行）
+- JSON Schema 不单独提供：仓库无 jsonschema 依赖，Python 校验器即唯一可执行契约，
+  导出一份无人验证的 Schema 只会制造"看起来有约束"的错觉。
+- 与 `core/contracts.py` 的证据阶梯同源；`execution.code_commit` 拒绝分支名/日期标签
+  与 TOE-CX 的 T1 门禁（ci/check_pins.py）是同一条规则的两处落地。
