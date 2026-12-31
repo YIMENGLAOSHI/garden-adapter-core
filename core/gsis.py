@@ -29,8 +29,11 @@ import json
 import re
 
 SCHEMA_ID = "urn:gsis:receipt:v0.1"
+# 新增 manufacturing：跨仓编排层 garden-asset-mill（游戏/通用 3D 资产 -> 修复 ->
+# 参数化重建 -> 可加工图纸）的产物既非 simulation 也非 audit，此前只能借用
+# simulation 记账，会让"这是仿真结论"的误读进入回执。
 DOMAINS = ("vehicle", "bio", "physics", "materials", "energy", "demography",
-           "music", "audit", "simulation")
+           "music", "audit", "simulation", "manufacturing")
 STATUSES = ("PROPOSED", "FORMALIZED", "NUMERICALLY_SUPPORTED",
             "INDEPENDENTLY_REPLICATED", "FALSIFIED", "INCONCLUSIVE",
             "NOT_APPLICABLE")
