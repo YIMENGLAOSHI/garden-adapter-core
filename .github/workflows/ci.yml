@@ -71,3 +71,10 @@ jobs:
             echo "未声明依赖：测试结果仅作提示"
             python -m pytest -q || echo "::warning::测试未通过，但本仓未声明依赖，按提示处理"
           fi
+
+  # 试点：调用账号级模板仓（plan2 P0-1）。与上方本地 sanity 并存，
+  # 待观察一周 CI 结论后再决定是否整体迁移并删除重复步骤。
+  template-gate:
+    uses: YIMENGLAOSHI/yimeng-ci-templates/.github/workflows/python-gate.yml@main
+    with:
+      python-versions: '["3.12"]'
