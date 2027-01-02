@@ -57,6 +57,11 @@ def _receipt_shape_issues(raw) -> list[str]:
         errs.append("r4_disclaimer drifted from verbatim constant")
     if r.get("status") not in ("accepted", "running", "completed", "aborted", "denied"):
         errs.append("bad status enum: %r" % r.get("status"))
+    if (r.get("dry_run") is False and
+            r.get("status") in ("accepted", "running", "completed")):
+        approval_ref = r.get("approval_ref")
+        if not isinstance(approval_ref, str) or not approval_ref.startswith("approval-"):
+            errs.append("real-write receipt missing approval_ref")
     return errs
 
 
