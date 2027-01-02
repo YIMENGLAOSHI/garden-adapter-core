@@ -13,8 +13,13 @@
 """
 from __future__ import annotations
 
+import hashlib
+import math
+import secrets
+import threading
+import time
 from dataclasses import dataclass, field
-from typing import Literal, Protocol, runtime_checkable
+from typing import Callable, Literal, Protocol, runtime_checkable
 
 EvidenceLevel = Literal[
     "generated", "executed", "machine_checked",
@@ -67,6 +72,94 @@ class JobReceipt:
     status: Literal["accepted", "running", "completed", "aborted", "denied"]
     telemetry_ref: str | None = None
     r4_disclaimer: str = R4_DISCLAIMER
+    approval_ref: str | None = None
+
+
+@dataclass(frozen=True)
+class ApprovalGrant:
+    """新签发的秘密票据与可安全写入回执的非秘密引用。"""
+    token: str
+    approval_ref: str
+
+
+@dataclass(frozen=True)
+class _ApprovalTicketRecord:
+    subject: str
+    tool_name: str
+    expires_at: float
+    approval_ref: str
+
+
+class ApprovalTicketError(ValueError):
+    """审批票据缺失、未知、过期或与调用主体/工具不匹配。"""
+
+
+class ApprovalTicketStore:
+    """进程内的一次性审批票据仓库，使用单调时钟计算 TTL。"""
+
+    def __init__(self, *, clock: Callable[[], float] = time.monotonic):
+        self._clock = clock
+        self._tickets: dict[str, _ApprovalTicketRecord] = {}
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _require_label(value: str, label: str) -> None:
+        if not isinstance(value, str) or not value.strip():
+            raise ApprovalTicketError("%s must be a non-empty string" % label)
+
+    def issue(self, subject: str, tool_name: str, ttl_seconds: float) -> ApprovalGrant:
+        self._require_label(subject, "subject")
+        self._require_label(tool_name, "tool_name")
+        if (isinstance(ttl_seconds, bool) or
+                not isinstance(ttl_seconds, (int, float)) or
+                not math.isfinite(ttl_seconds) or ttl_seconds <= 0):
+            raise ValueError("ttl_seconds must be a finite positive number")
+
+        now = self._clock()
+        if not math.isfinite(now):
+            raise ValueError("approval ticket clock must return a finite value")
+        with self._lock:
+            expired = [digest for digest, record in self._tickets.items()
+                       if now >= record.expires_at]
+            for digest in expired:
+                del self._tickets[digest]
+            token = secrets.token_urlsafe(32)
+            digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+            while digest in self._tickets:
+                token = secrets.token_urlsafe(32)
+                digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+            approval_ref = "approval-" + secrets.token_hex(16)
+            self._tickets[digest] = _ApprovalTicketRecord(
+                subject=subject,
+                tool_name=tool_name,
+                expires_at=now + ttl_seconds,
+                approval_ref=approval_ref,
+            )
+        return ApprovalGrant(token=token, approval_ref=approval_ref)
+
+    def consume(self, token: str, subject: str, tool_name: str) -> str:
+        self._require_label(subject, "subject")
+        self._require_label(tool_name, "tool_name")
+        if not isinstance(token, str) or not token:
+            raise ApprovalTicketError("approval ticket is required")
+
+        digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        with self._lock:
+            record = self._tickets.get(digest)
+            if record is None:
+                raise ApprovalTicketError("approval ticket is unknown or already used")
+            now = self._clock()
+            if not math.isfinite(now):
+                raise ValueError("approval ticket clock must return a finite value")
+            if now >= record.expires_at:
+                del self._tickets[digest]
+                raise ApprovalTicketError("approval ticket has expired")
+            if record.subject != subject:
+                raise ApprovalTicketError("approval ticket subject does not match")
+            if record.tool_name != tool_name:
+                raise ApprovalTicketError("approval ticket tool does not match")
+            del self._tickets[digest]
+            return record.approval_ref
 
 
 @runtime_checkable
@@ -82,7 +175,8 @@ class DeviceAdapter(Protocol):
     def capabilities(self) -> CapabilityManifest: ...
     def preflight_device(self, artifact_sha256: str, meta: dict) -> PreflightResult: ...
     def submit(self, artifact_path: str, *, dry_run: bool = True,
-               confirm: bool = False, approval_token: str | None = None) -> JobReceipt: ...
+               confirm: bool = False, approval_token: str | None = None,
+               approval_subject: str | None = None) -> JobReceipt: ...
     def status(self, job_id: str) -> JobReceipt: ...
     def abort(self, job_id: str) -> bool: ...
 
@@ -130,7 +224,8 @@ class MCPToolAdapter(Protocol):
     server_id: str                # 取值见 MCP_SERVER_IDS
     def search_tools(self, query: str, *, limit: int = 8) -> list[MCPToolSpec]: ...
     def call_tool(self, name: str, args: dict, *, session_handle: str | None = None,
-                  confirm: bool = False, approval_token: str | None = None) -> dict: ...
+                  confirm: bool = False, approval_token: str | None = None,
+                  approval_subject: str | None = None) -> dict: ...
 
 
 @runtime_checkable
@@ -142,15 +237,55 @@ class QuoteOrderAdapter(Protocol):
 
 # ---------------- 门禁原语（供 device_adapter / mcp 层复用） ----------------
 
+@dataclass(frozen=True)
+class WriteAuthorization:
+    approval_ref: str | None = None
+    denial_reason: str | None = None
+
+    @property
+    def allowed(self) -> bool:
+        return self.denial_reason is None
+
+
+def authorize_write_op(
+        dry_run: bool, confirm: bool, approval_token: str | None,
+        safety: SafetyLimits = SafetyLimits(), *,
+        approval_tickets: ApprovalTicketStore | None = None,
+        approval_subject: str | None = None,
+        tool_name: str | None = None) -> WriteAuthorization:
+    """授权写操作，并返回应写入 JobReceipt 的非秘密审批引用。"""
+    if dry_run:
+        return WriteAuthorization()
+    if not confirm:
+        return WriteAuthorization(denial_reason="real-run requires confirm=True")
+    if safety.require_approval_token:
+        if not approval_token:
+            return WriteAuthorization(denial_reason="real-run requires approval_token")
+        if approval_tickets is None:
+            return WriteAuthorization(
+                denial_reason="real-run requires an approval ticket verifier")
+        try:
+            approval_ref = approval_tickets.consume(
+                approval_token, approval_subject, tool_name)
+        except ApprovalTicketError as exc:
+            return WriteAuthorization(denial_reason=str(exc))
+        return WriteAuthorization(approval_ref=approval_ref)
+    return WriteAuthorization()
+
+
 def gate_write_op(dry_run: bool, confirm: bool, approval_token: str | None,
-                  safety: SafetyLimits = SafetyLimits()) -> str | None:
+                  safety: SafetyLimits = SafetyLimits(), *,
+                  approval_tickets: ApprovalTicketStore | None = None,
+                  approval_subject: str | None = None,
+                  tool_name: str | None = None) -> str | None:
     """写操作门禁。返回 None=放行，否则返回拒绝原因（denied 回执用）。"""
-    if not dry_run:
-        if not confirm:
-            return "real-run requires confirm=True"
-        if safety.require_approval_token and not approval_token:
-            return "real-run requires approval_token"
-    return None
+    authorization = authorize_write_op(
+        dry_run, confirm, approval_token, safety,
+        approval_tickets=approval_tickets,
+        approval_subject=approval_subject,
+        tool_name=tool_name,
+    )
+    return authorization.denial_reason
 
 
 def selftest() -> int:
@@ -158,7 +293,12 @@ def selftest() -> int:
     assert gate_write_op(True, False, None) is None                 # dry-run 直通
     assert gate_write_op(False, False, None) == "real-run requires confirm=True"
     assert gate_write_op(False, True, None) == "real-run requires approval_token"
-    assert gate_write_op(False, True, "tok-1") is None
+    tickets = ApprovalTicketStore()
+    grant = tickets.issue("user-1", "device.submit", 30)
+    authorization = authorize_write_op(
+        False, True, grant.token, approval_tickets=tickets,
+        approval_subject="user-1", tool_name="device.submit")
+    assert authorization.allowed and authorization.approval_ref == grant.approval_ref
     # 2) 不可变性与默认天花板
     r = JobReceipt("j1", "x", "ab" * 32, "executed", True, "accepted")
     assert r.r4_disclaimer == R4_DISCLAIMER and CEILING == "machine_checked"

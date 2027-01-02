@@ -12,7 +12,7 @@
 
 | 件 | 作用 | 状态 |
 |---|---|---|
-| `core/contracts.py` | 契约单一来源：五级证据阶梯（自产封顶 `machine_checked`，越级 ValueError）、`JobReceipt`/`CapabilityManifest`/`SafetyLimits`、写门禁 `gate_write_op`（dry-run 直通；真写=confirm+一次性票据）、R4 逐字常量 | selftest 10/10 |
+| `core/contracts.py` | 契约单一来源：五级证据阶梯（自产封顶 `machine_checked`，越级 ValueError）、`JobReceipt`/`CapabilityManifest`/`SafetyLimits`、一次性 TTL/主体/工具绑定审批票据、写授权与回执审批引用、R4 逐字常量 | selftest 10/10 |
 | `core/registry.py` | CapabilityManifest 注册表（JSON 存储、形状校验、幂等注册、按格式/传输检索）——第三方按此申报即可被发现 | selftest 8/8 |
 | `core/conformance.py` | 适配器一致性检查器：能力形状、干跑回执形状、真写双门禁、取消语义；**检查器自身带反例夹具可证伪** | selftest 4/4 |
 | `bench/flow.py` | 端到端标杆流程（见下） | selftest 3/3，两遍 7 产物哈希逐字节一致 |
@@ -48,10 +48,12 @@ AAIF/Linux 基金会新版规范的三个机制与本仓契约**语义同构**�
 
 | MCP 2026-07-28 | 本仓对应 |
 |---|---|
-| MRTR `input_required`（Server 返回问题、Client 带答案重试；`requestState` 须 HMAC/AEAD 防篡改） | `gate_write_op` + 一次性审批票据（ttl 绑定工具名，消费即失效） |
+| MRTR `input_required`（Server 返回问题、Client 带答案重试；`requestState` 须 HMAC/AEAD 防篡改） | `authorize_write_op` + 一次性审批票据（单调时钟 TTL、绑定主体与工具名，成功消费即失效；`JobReceipt.approval_ref` 不包含票据秘密） |
 | Tasks 扩展五态（`working/input_required/completed/failed/cancelled`） | `JobReceipt.status` 五枚举 |
 | "隐藏工具≠权限控制，每次 tools/call 重新鉴权" | 桥层每次调用独立过门禁，不做列表级信任 |
 | 两段式发现 + `ttlMs`/确定性排序 | `search_tools`/catalog-invoke（实测省 ~98% token 的路线） |
+
+`ApprovalTicketStore` 是进程内实现，适用于本地/模拟门禁；进程重启后票据失效，不提供跨进程或持久化存储。
 
 **缺口已闭合（2026-12-22 v0.2.0）**：`garden-freecad-adapter/tools/server_stdio.py` 已对齐 2026-07-28——`server/discover`、每请求 `_meta` 自描述（缺 caps → -32021）、MRTR `input_required`+HMAC `requestState`（篡改/过期 → -32020）、Tasks 映射、确定性排序+ttlMs+private 作用域、旧时代 `initialize` 兼容保留。自检 14/14。
 
