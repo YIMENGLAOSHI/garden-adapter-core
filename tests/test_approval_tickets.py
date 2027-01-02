@@ -13,6 +13,7 @@ from core.contracts import (  # noqa: E402
     JobReceipt,
     authorize_write_op,
 )
+from core.conformance import _receipt_shape_issues  # noqa: E402
 
 
 class TestApprovalTickets(unittest.TestCase):
@@ -96,6 +97,25 @@ class TestApprovalTickets(unittest.TestCase):
             with self.subTest(ttl=ttl):
                 with self.assertRaises(ValueError):
                     store.issue("user-1", "device.submit", ttl)
+
+    def test_real_write_receipt_requires_approval_reference(self):
+        base = {
+            "job_id": "job-1",
+            "adapter_id": "device-1",
+            "artifact_sha256": "a" * 64,
+            "evidence_level": "executed",
+            "dry_run": False,
+            "status": "accepted",
+            "r4_disclaimer": "flag is a triage request, not a verdict of misconduct",
+        }
+        missing = _receipt_shape_issues(base)
+        self.assertIn("missing approval_ref", " ".join(missing))
+
+        approved = _receipt_shape_issues({
+            **base,
+            "approval_ref": "approval-" + "1" * 32,
+        })
+        self.assertEqual(approved, [])
 
 
 if __name__ == "__main__":
